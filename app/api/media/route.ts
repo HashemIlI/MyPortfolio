@@ -1,6 +1,17 @@
 import { NextResponse } from 'next/server';
 import { requireAuth } from '@/lib/apiAuth';
 
+const BLOB_HOST_SUFFIX = '.public.blob.vercel-storage.com';
+
+function isOwnBlobUrl(value: string) {
+  try {
+    const url = new URL(value);
+    return url.protocol === 'https:' && url.hostname.endsWith(BLOB_HOST_SUFFIX);
+  } catch {
+    return false;
+  }
+}
+
 const IMAGE_EXTS = new Set(['jpg', 'jpeg', 'png', 'webp', 'gif', 'avif', 'svg']);
 
 function typeFromExt(filename: string): 'image' | 'pdf' | 'file' {
@@ -90,7 +101,7 @@ export async function DELETE(request: Request) {
     }
 
     if (process.env.VERCEL) {
-      if (!fileUrl.includes('blob.vercel-storage.com')) {
+      if (!isOwnBlobUrl(fileUrl)) {
         return NextResponse.json({ success: false, message: 'Invalid Blob URL' }, { status: 400 });
       }
       const { del } = await import('@vercel/blob');
@@ -104,12 +115,14 @@ export async function DELETE(request: Request) {
     }
 
     const { unlink } = await import('fs/promises');
-    const { join } = await import('path');
+    const { resolve, sep } = await import('path');
     const { existsSync } = await import('fs');
 
-    const UPLOAD_DIR = join(process.cwd(), 'public', 'uploads');
-    const safePath = fileUrl.replace('/uploads/', '').replace(/\.\./g, '');
-    const filePath = join(UPLOAD_DIR, safePath);
+    const UPLOAD_DIR = resolve(process.cwd(), 'public', 'uploads');
+    const filePath = resolve(UPLOAD_DIR, decodeURIComponent(fileUrl.slice('/uploads/'.length)));
+    if (!filePath.startsWith(UPLOAD_DIR + sep)) {
+      return NextResponse.json({ success: false, message: 'Invalid file URL' }, { status: 400 });
+    }
 
     if (!existsSync(filePath)) {
       return NextResponse.json({ success: false, message: 'File not found' }, { status: 404 });

@@ -38,12 +38,13 @@ export function getApiErrorDetails(error: unknown, fallbackMessage: string): Api
     return { message: 'Invalid identifier.', status: 400 };
   }
 
+  // Server-side failures: log the real error (Vercel logs) but only send the generic
+  // fallback to the client, so internal details such as database hosts never leak.
+  console.error('[api]', fallbackMessage, error);
+
   if (err.name === 'MongooseServerSelectionError' || /ECONNREFUSED/i.test(err.message)) {
-    return {
-      message: err.message || fallbackMessage,
-      status: 503,
-    };
+    return { message: fallbackMessage, status: 503 };
   }
 
-  return { message: err.message || fallbackMessage, status: 500 };
+  return { message: fallbackMessage, status: 500 };
 }

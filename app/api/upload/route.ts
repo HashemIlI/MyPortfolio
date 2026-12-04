@@ -10,15 +10,37 @@ const ALLOWED_TYPES: Record<string, string> = {
   'application/pdf': '.pdf',
 };
 
+// The browser-declared MIME type can be anything, so check the file's first bytes too.
+function matchesSignature(type: string, bytes: Uint8Array): boolean {
+  const startsWith = (signature: number[], offset = 0) =>
+    signature.every((byte, index) => bytes[offset + index] === byte);
+  const ascii = (text: string) => Array.from(text, (char) => char.charCodeAt(0));
+
+  switch (type) {
+    case 'image/jpeg':
+      return startsWith([0xff, 0xd8, 0xff]);
+    case 'image/png':
+      return startsWith([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]);
+    case 'image/gif':
+      return startsWith(ascii('GIF87a')) || startsWith(ascii('GIF89a'));
+    case 'image/webp':
+      return startsWith(ascii('RIFF')) && startsWith(ascii('WEBP'), 8);
+    case 'application/pdf':
+      return startsWith(ascii('%PDF-'));
+    default:
+      return false;
+  }
+}
+
 export async function POST(request: Request) {
   const authError = await requireAuth(request);
   if (authError) return authError;
 
   try {
     const formData = await request.formData();
-    const file = formData.get('file') as File | null;
+    const file = formData.get('file');
 
-    if (!file) {
+    if (!(file instanceof File)) {
       return NextResponse.json({ error: 'No file provided' }, { status: 400 });
     }
     if (file.size > MAX_UPLOAD_BYTES) {
@@ -29,16 +51,27 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: 'File type not allowed' }, { status: 400 });
     }
 
-    const timestamp = Date.now();
-    const safeName = file.name.replace(/[^a-zA-Z0-9._-]/g, '_').slice(0, 50);
-    const filename = `${timestamp}_${safeName}`;
-    const subdir = (formData.get('subdir') as string | null) ?? 'general';
-    const safeSubdir = subdir.replace(/[^a-zA-Z0-9_-]/g, '');
+    const bytes = new Uint8Array(await file.arrayBuffer());
+    if (!matchesSignature(file.type, bytes)) {
+      return NextResponse.json(
+        { error: 'File content does not match its type' },
+        { status: 400 }
+      );
+    }
+
+    // Keep the readable part of the original name, but always use the extension
+    // that matches the verified type (so "x.html" sent as image/png becomes "x.png").
+    const baseName = file.name.replace(/\.[^.]*$/, '');
+    const safeBase = baseName.replace(/[^a-zA-Z0-9._-]/g, '_').slice(0, 50) || 'file';
+    const filename = `${Date.now()}_${safeBase}${ext}`;
+    const subdirValue = formData.get('subdir');
+    const subdir = typeof subdirValue === 'string' && subdirValue ? subdirValue : 'general';
+    const safeSubdir = subdir.replace(/[^a-zA-Z0-9_-]/g, '') || 'general';
 
     if (process.env.VERCEL) {
       // Production: use Vercel Blob
       const { put } = await import('@vercel/blob');
-      const blob = await put(`${safeSubdir}/${filename}`, file, {
+      const blob = await put(`${safeSubdir}/${filename}`, Buffer.from(bytes), {
         access: 'public',
         contentType: file.type,
       });
@@ -51,11 +84,11 @@ export async function POST(request: Request) {
     const UPLOAD_DIR = join(process.cwd(), 'public', 'uploads');
     const uploadPath = join(UPLOAD_DIR, safeSubdir);
     await mkdir(uploadPath, { recursive: true });
-    const bytes = await file.arrayBuffer();
     await writeFile(join(uploadPath, filename), Buffer.from(bytes));
     const url = `/uploads/${safeSubdir}/${filename}`;
     return NextResponse.json({ url, filename });
-  } catch {
+  } catch (error) {
+    console.error('[upload] Failed', error);
     return NextResponse.json({ error: 'Upload failed' }, { status: 500 });
   }
 }

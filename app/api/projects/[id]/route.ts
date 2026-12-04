@@ -9,9 +9,13 @@ import { getApiErrorDetails } from '@/lib/api-error';
 import { readSanitizedJsonObject, sanitizeStringArray } from '@/lib/security';
 
 export async function GET(
-  _request: Request,
+  request: Request,
   { params }: { params: Promise<{ id: string }> }
 ) {
+  // Can return hidden (visible: false) items, so it is admin-only.
+  const authError = await requireAuth(request);
+  if (authError) return authError;
+
   try {
     const { id } = await params;
     await connectDB();

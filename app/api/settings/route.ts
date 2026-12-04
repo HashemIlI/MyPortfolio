@@ -5,6 +5,7 @@ import SiteSettings from '@/models/SiteSettings';
 import { getAuthContext, requireAuth } from '@/lib/apiAuth';
 import { logAuditEvent } from '@/lib/audit-log';
 import { readSanitizedJsonObject, sanitizeStringArray } from '@/lib/security';
+import { isValidAnalyticsId } from '@/lib/analytics';
 
 export async function GET(request: Request) {
   const authError = await requireAuth(request);
@@ -33,6 +34,17 @@ export async function PUT(request: Request) {
     }
     if ('siteKeywords' in body) {
       body.siteKeywords = sanitizeStringArray(body.siteKeywords);
+    }
+    if (body.analytics && typeof body.analytics === 'object') {
+      const analytics = body.analytics as Record<string, unknown>;
+      const gaId = typeof analytics.googleAnalyticsId === 'string' ? analytics.googleAnalyticsId.trim() : '';
+      if (gaId && !isValidAnalyticsId(gaId)) {
+        return NextResponse.json(
+          { error: 'Invalid Google Analytics ID. Expected a format like G-XXXXXXXXXX.' },
+          { status: 400 }
+        );
+      }
+      analytics.googleAnalyticsId = gaId;
     }
     const settings = await SiteSettings.findOneAndUpdate({}, body, {
       upsert: true,

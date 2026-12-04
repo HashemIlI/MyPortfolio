@@ -5,6 +5,15 @@ type PlainObject = Record<string, unknown>;
 const MAX_SANITIZE_DEPTH = 8;
 const DEFAULT_STRING_MAX_LENGTH = 10000;
 
+// Fields MongoDB/Mongoose manage themselves; a request body must never set them.
+const SERVER_MANAGED_KEYS = new Set(['_id', '__v', 'createdAt', 'updatedAt']);
+
+// Keys starting with "$" are MongoDB update operators ($set, $unset, $rename, ...)
+// and keys containing "." address nested paths; neither is valid in submitted content.
+function isUnsafeKey(key: string) {
+  return key.startsWith('$') || key.includes('.');
+}
+
 function isPlainObject(value: unknown): value is PlainObject {
   return Boolean(value) && Object.getPrototypeOf(value) === Object.prototype;
 }
@@ -44,10 +53,9 @@ export function sanitizeInput<T>(value: T, depth = 0): T {
   }
 
   if (isPlainObject(value)) {
-    const sanitizedEntries = Object.entries(value).map(([key, entry]) => [
-      key,
-      sanitizeInput(entry, depth + 1),
-    ]);
+    const sanitizedEntries = Object.entries(value)
+      .filter(([key]) => !isUnsafeKey(key))
+      .map(([key, entry]) => [key, sanitizeInput(entry, depth + 1)]);
     return Object.fromEntries(sanitizedEntries) as T;
   }
 
@@ -60,7 +68,11 @@ export async function readSanitizedJsonObject<T extends PlainObject>(request: Re
     return null;
   }
 
-  return sanitizeInput(body) as T;
+  const sanitized = sanitizeInput(body) as PlainObject;
+  for (const key of SERVER_MANAGED_KEYS) {
+    delete sanitized[key];
+  }
+  return sanitized as T;
 }
 
 export function sanitizeStringArray(value: unknown) {

@@ -71,10 +71,13 @@ export default function SettingsAdminPage() {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(data),
       });
-      if (!res.ok) throw new Error();
+      if (!res.ok) {
+        const response = await res.json().catch(() => null);
+        throw new Error(typeof response?.error === 'string' ? response.error : 'Save failed');
+      }
       toast({ title: 'Settings saved!', variant: 'success' });
-    } catch {
-      toast({ title: 'Save failed', variant: 'destructive' });
+    } catch (error) {
+      toast({ title: error instanceof Error && error.message ? error.message : 'Save failed', variant: 'destructive' });
     } finally {
       setSaving(false);
     }

@@ -7,6 +7,7 @@ import connectDB from '@/lib/mongodb';
 import SiteSettingsModel from '@/models/SiteSettings';
 import { buildMetadata } from '@/lib/seo';
 import { buildThemeStyle, getThemeSettings } from '@/lib/content/theme-settings';
+import { isValidAnalyticsId } from '@/lib/analytics';
 import './globals.css';
 
 const inter = Inter({
@@ -48,7 +49,9 @@ export async function generateMetadata(): Promise<Metadata> {
 
 export default async function RootLayout({ children }: { children: React.ReactNode }) {
   const [settings, theme] = await Promise.all([getSettings(), getTheme()]);
-  const gaId = settings?.analytics?.googleAnalyticsId;
+  const rawGaId = settings?.analytics?.googleAnalyticsId?.trim();
+  // The ID is interpolated into an inline script, so only render GA for a well-formed ID.
+  const gaId = isValidAnalyticsId(rawGaId) ? rawGaId : undefined;
   const gaEnabled = settings?.analytics?.enabled;
   const defaultLanguage = settings?.defaultLanguage === 'ar' ? 'ar' : 'en';
   const defaultTheme = settings?.defaultTheme === 'light' ? 'light' : 'dark';

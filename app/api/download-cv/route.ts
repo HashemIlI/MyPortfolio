@@ -2,6 +2,24 @@ import { NextResponse } from 'next/server';
 import connectDB from '@/lib/mongodb';
 import Profile from '@/models/Profile';
 
+const BLOB_HOST_SUFFIX = '.public.blob.vercel-storage.com';
+
+function isOwnBlobUrl(value: string) {
+  try {
+    const url = new URL(value);
+    return url.protocol === 'https:' && url.hostname.endsWith(BLOB_HOST_SUFFIX);
+  } catch {
+    return false;
+  }
+}
+
+// Content-Disposition: an ASCII-only fallback plus an RFC 5987 UTF-8 version,
+// so quotes or non-Latin characters in the name can never break the header.
+function contentDisposition(filename: string) {
+  const asciiName = filename.replace(/[^\x20-\x7E]/g, '_').replace(/["\\]/g, '_');
+  return `attachment; filename="${asciiName}"; filename*=UTF-8''${encodeURIComponent(filename)}`;
+}
+
 export async function GET() {
   try {
     await connectDB();
@@ -18,27 +36,32 @@ export async function GET() {
     const rawName = (profile as { nameEn?: string } | null)?.nameEn?.trim() || 'CV';
     const filename = rawName.replace(/\s+/g, '_') + '_CV.pdf';
 
-    let buffer: ArrayBuffer;
+    let body: ArrayBuffer | Uint8Array;
 
-    if (cvFile.startsWith('http://') || cvFile.startsWith('https://')) {
+    if (isOwnBlobUrl(cvFile)) {
       const upstream = await fetch(cvFile);
       if (!upstream.ok) {
         return new NextResponse('Failed to retrieve CV', { status: 502 });
       }
-      buffer = await upstream.arrayBuffer();
-    } else {
-      // Local /uploads/ path (dev environment)
+      body = await upstream.arrayBuffer();
+    } else if (cvFile.startsWith('/uploads/')) {
+      // Local /uploads/ path (development)
       const { readFile } = await import('fs/promises');
-      const { join } = await import('path');
-      const filePath = join(process.cwd(), 'public', cvFile);
-      const bytes = await readFile(filePath);
-      buffer = bytes.buffer as ArrayBuffer;
+      const { resolve, sep } = await import('path');
+      const uploadDir = resolve(process.cwd(), 'public', 'uploads');
+      const filePath = resolve(uploadDir, decodeURIComponent(cvFile.slice('/uploads/'.length)));
+      if (!filePath.startsWith(uploadDir + sep)) {
+        return new NextResponse('CV not available', { status: 404 });
+      }
+      body = new Uint8Array(await readFile(filePath));
+    } else {
+      return new NextResponse('CV not available', { status: 404 });
     }
 
-    return new NextResponse(buffer, {
+    return new NextResponse(body as BodyInit, {
       headers: {
         'Content-Type': 'application/pdf',
-        'Content-Disposition': `attachment; filename="${filename}"`,
+        'Content-Disposition': contentDisposition(filename),
         'Cache-Control': 'private, no-cache',
       },
     });
