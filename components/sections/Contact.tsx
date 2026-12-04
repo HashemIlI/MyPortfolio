@@ -20,7 +20,7 @@ interface ContactProps {
 export default function Contact({ profile }: ContactProps) {
   const { language, t, isRTL } = useLanguage();
   const [loading, setLoading] = useState(false);
-  const [form, setForm] = useState({ name: '', email: '', subject: '', message: '' });
+  const [form, setForm] = useState({ name: '', email: '', subject: '', message: '', website: '' });
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -37,7 +37,7 @@ export default function Contact({ profile }: ContactProps) {
           description: t("I'll get back to you soon.", 'سأتواصل معك قريباً.'),
           variant: 'success',
         });
-        setForm({ name: '', email: '', subject: '', message: '' });
+        setForm({ name: '', email: '', subject: '', message: '', website: '' });
       } else {
         throw new Error('Failed');
       }
@@ -207,6 +207,19 @@ export default function Contact({ profile }: ContactProps) {
               <Send className="h-4 w-4" />
               {loading ? t('Sending...', 'جار الإرسال...') : t('Send Message', 'إرسال')}
             </Button>
+            {/* Spam honeypot: hidden from people and screen readers; bots that fill it are ignored. */}
+            <div className="sr-only" aria-hidden="true">
+              <label htmlFor="contact-website">Website</label>
+              <input
+                id="contact-website"
+                name="website"
+                type="text"
+                tabIndex={-1}
+                autoComplete="off"
+                value={form.website}
+                onChange={(e) => setForm({ ...form, website: e.target.value })}
+              />
+            </div>
           </motion.form>
         </div>
       </div>
