@@ -40,3 +40,6 @@ next-env.d.ts
 
 # local Claude Code settings
 .claude/settings.local.json
+
+# local audit notes (documents remaining weaknesses; repo is public)
+AUDIT.md

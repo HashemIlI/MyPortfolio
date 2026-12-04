@@ -4,7 +4,8 @@ const isDev = process.env.NODE_ENV !== 'production';
 
 // Static CSP (no nonces, so pages stay statically generated / ISR).
 // 'unsafe-inline' is needed for Next's inline bootstrap scripts, next-themes and the GA snippet.
-// Shipped as Report-Only: violations are only logged in the browser console, nothing is blocked.
+// Enforced (it ran as Report-Only first with no violations on the site or CMS). Anything not
+// listed here is blocked — add new third-party hosts (scripts, APIs, iframes) before using them.
 const contentSecurityPolicy = [
   "default-src 'self'",
   `script-src 'self' 'unsafe-inline'${isDev ? " 'unsafe-eval'" : ''} https://www.googletagmanager.com https://vercel.live`,
@@ -20,7 +21,7 @@ const contentSecurityPolicy = [
 ].join('; ');
 
 const securityHeaders = [
-  { key: 'Content-Security-Policy-Report-Only', value: contentSecurityPolicy },
+  { key: 'Content-Security-Policy', value: contentSecurityPolicy },
   { key: 'X-Content-Type-Options', value: 'nosniff' },
   { key: 'X-Frame-Options', value: 'DENY' },
   { key: 'Referrer-Policy', value: 'strict-origin-when-cross-origin' },
