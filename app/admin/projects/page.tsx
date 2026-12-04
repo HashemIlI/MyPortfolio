@@ -11,6 +11,7 @@ import { buildProjectDisplayGroups } from '@/lib/content/project-display';
 import { slugify } from '@/lib/utils';
 import { fetchJson } from '@/lib/http';
 import FileUploadField from '@/components/admin/FileUploadField';
+import { F, T, CheckF } from '@/components/admin/form-fields';
 
 type FormData = Partial<ProjectData> & { toolsRaw?: string; metaKeywordsRaw?: string };
 
@@ -460,38 +461,6 @@ export default function ProjectsAdminPage() {
         </div>
       )}
     </div>
-  );
-}
-
-function F({ label, val, set, type = 'text', placeholder = '', dir }: {
-  label: string; val: string; set: (v: string) => void;
-  type?: string; placeholder?: string; dir?: string;
-}) {
-  return (
-    <div>
-      <label className="mb-1.5 block text-xs font-medium text-gray-400">{label}</label>
-      <input type={type} value={val} onChange={(e) => set(e.target.value)} placeholder={placeholder} dir={dir} className="w-full rounded-lg border border-white/10 bg-black/20 px-3 py-2 text-sm text-gray-200 focus:border-emerald-500 focus:outline-none" />
-    </div>
-  );
-}
-
-function T({ label, val, set, rows = 3, dir }: {
-  label: string; val: string; set: (v: string) => void; rows?: number; dir?: string;
-}) {
-  return (
-    <div>
-      <label className="mb-1.5 block text-xs font-medium text-gray-400">{label}</label>
-      <textarea rows={rows} value={val} onChange={(e) => set(e.target.value)} dir={dir} className="w-full resize-none rounded-lg border border-white/10 bg-black/20 px-3 py-2 text-sm text-gray-200 focus:border-emerald-500 focus:outline-none" />
-    </div>
-  );
-}
-
-function CheckF({ label, checked, set }: { label: string; checked: boolean; set: (v: boolean) => void }) {
-  return (
-    <label className="flex cursor-pointer items-center gap-2">
-      <input type="checkbox" checked={checked} onChange={(e) => set(e.target.checked)} className="h-4 w-4 rounded accent-emerald-500" />
-      <span className="text-sm text-gray-300">{label}</span>
-    </label>
   );
 }
 

@@ -4,6 +4,8 @@ import { ArrowDown, ArrowUp, GripVertical, Pencil, Plus, Star, Trash2 } from 'lu
 import { toast } from '@/hooks/use-toast';
 import { fetchJson } from '@/lib/http';
 import type { CertificationData } from '@/types/content';
+import { F, T, CheckF } from '@/components/admin/form-fields';
+import { formatCertDate } from '@/lib/format';
 
 type FormData = {
   nameEn: string; nameAr: string; issuer: string; date: string;
@@ -55,15 +57,6 @@ function toMonthInputValue(dateStr: string): string {
   const m = dateStr.match(/^([A-Za-z]+)\s+(\d{4})$/);
   if (m && LEGACY_MONTH_MAP[m[1]]) return `${m[2]}-${LEGACY_MONTH_MAP[m[1]]}`;
   return '';
-}
-
-function formatCertDate(dateStr: string): string {
-  if (!dateStr) return '';
-  const m = dateStr.match(/^(\d{4})-(\d{2})$/);
-  if (!m) return dateStr;
-  const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
-  const month = months[parseInt(m[2], 10) - 1];
-  return month ? `${month} ${m[1]}` : dateStr;
 }
 
 export default function CertificationsAdminPage() {
@@ -337,43 +330,5 @@ export default function CertificationsAdminPage() {
         </div>
       )}
     </div>
-  );
-}
-
-function F({ label, val, set, type = 'text', placeholder = '', dir }: {
-  label: string; val: string; set: (v: string) => void; type?: string; placeholder?: string; dir?: string;
-}) {
-  return (
-    <div>
-      <label className="mb-1.5 block text-xs font-medium text-gray-400">{label}</label>
-      <input
-        type={type} value={val} onChange={(e) => set(e.target.value)}
-        placeholder={placeholder} dir={dir}
-        className="w-full rounded-lg border border-white/10 bg-black/20 px-3 py-2 text-sm text-gray-200 focus:border-emerald-500 focus:outline-none"
-      />
-    </div>
-  );
-}
-
-function T({ label, val, set, rows = 3, dir }: {
-  label: string; val: string; set: (v: string) => void; rows?: number; dir?: string;
-}) {
-  return (
-    <div>
-      <label className="mb-1.5 block text-xs font-medium text-gray-400">{label}</label>
-      <textarea
-        rows={rows} value={val} onChange={(e) => set(e.target.value)} dir={dir}
-        className="w-full resize-none rounded-lg border border-white/10 bg-black/20 px-3 py-2 text-sm text-gray-200 focus:border-emerald-500 focus:outline-none"
-      />
-    </div>
-  );
-}
-
-function CheckF({ label, checked, set }: { label: string; checked: boolean; set: (v: boolean) => void; }) {
-  return (
-    <label className="flex cursor-pointer items-center gap-2">
-      <input type="checkbox" checked={checked} onChange={(e) => set(e.target.checked)} className="h-4 w-4 rounded accent-emerald-500" />
-      <span className="text-sm text-gray-300">{label}</span>
-    </label>
   );
 }

@@ -4,6 +4,7 @@ import { getThemeSettings, saveThemeSettings } from '@/lib/content/theme-setting
 import { getAuthContext, requireAuth } from '@/lib/apiAuth';
 import { logAuditEvent } from '@/lib/audit-log';
 import { readSanitizedJsonObject } from '@/lib/security';
+import { revalidatePublicSite } from '@/lib/revalidate';
 
 export async function GET(request: Request) {
   const authError = await requireAuth(request);
@@ -31,8 +32,7 @@ export async function PUT(request: Request) {
 
     const theme = await saveThemeSettings(body);
 
-    revalidatePath('/');
-    revalidatePath('/', 'layout');
+    revalidatePublicSite();
     revalidatePath('/admin/theme');
 
     await logAuditEvent({

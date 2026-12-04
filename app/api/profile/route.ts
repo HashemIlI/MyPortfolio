@@ -1,9 +1,9 @@
 import { NextResponse } from 'next/server';
-import { revalidatePath } from 'next/cache';
 import { getProfile, saveProfile } from '@/lib/content/profile';
 import { getAuthContext, requireAuth } from '@/lib/apiAuth';
 import { logAuditEvent } from '@/lib/audit-log';
 import { readSanitizedJsonObject } from '@/lib/security';
+import { revalidatePublicSite } from '@/lib/revalidate';
 
 export async function GET(request: Request) {
   try {
@@ -38,8 +38,7 @@ export async function PUT(request: Request) {
       success: true,
     });
 
-    revalidatePath('/');
-    revalidatePath('/', 'layout');
+    revalidatePublicSite();
 
     return NextResponse.json(profile);
   } catch {

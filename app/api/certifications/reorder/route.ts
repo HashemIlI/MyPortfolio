@@ -5,6 +5,7 @@ import Certification from '@/models/Certification';
 import { requireAuth } from '@/lib/apiAuth';
 import { getApiErrorDetails } from '@/lib/api-error';
 import { readSanitizedJsonObject, sanitizeStringArray } from '@/lib/security';
+import { saveOrderByIds } from '@/lib/revalidate';
 
 export async function PUT(request: Request) {
   const authError = await requireAuth(request);
@@ -18,11 +19,7 @@ export async function PUT(request: Request) {
       return NextResponse.json({ success: false, message: 'No certification ids provided.' }, { status: 400 });
     }
 
-    await Promise.all(
-      ids.map((id, index) =>
-        Certification.findByIdAndUpdate(id, { order: index }, { runValidators: true })
-      )
-    );
+    await saveOrderByIds(Certification, ids, 'order');
     revalidatePath('/');
 
     const certs = await Certification.find().sort({ order: 1 }).lean();

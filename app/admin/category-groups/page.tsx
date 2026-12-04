@@ -8,6 +8,7 @@ import { slugify } from '@/lib/utils';
 import type { ProjectData } from '@/lib/content/project';
 import type { CategoryGroupData } from '@/lib/content/category-group';
 import { buildProjectDisplayGroups } from '@/lib/content/project-display';
+import { F, T } from '@/components/admin/form-fields';
 
 type FormData = {
   name: string;
@@ -349,44 +350,6 @@ export default function CategoryGroupsAdminPage() {
           </div>
         </div>
       )}
-    </div>
-  );
-}
-
-function F({ label, val, set, type = 'text' }: {
-  label: string;
-  val: string;
-  set: (value: string) => void;
-  type?: string;
-}) {
-  return (
-    <div>
-      <label className="mb-1.5 block text-xs font-medium text-gray-400">{label}</label>
-      <input
-        type={type}
-        value={val}
-        onChange={(event) => set(event.target.value)}
-        className="w-full rounded-lg border border-white/10 bg-black/20 px-3 py-2 text-sm text-gray-200 focus:border-emerald-500 focus:outline-none"
-      />
-    </div>
-  );
-}
-
-function T({ label, val, set, rows = 3 }: {
-  label: string;
-  val: string;
-  set: (value: string) => void;
-  rows?: number;
-}) {
-  return (
-    <div>
-      <label className="mb-1.5 block text-xs font-medium text-gray-400">{label}</label>
-      <textarea
-        rows={rows}
-        value={val}
-        onChange={(event) => set(event.target.value)}
-        className="w-full resize-none rounded-lg border border-white/10 bg-black/20 px-3 py-2 text-sm text-gray-200 focus:border-emerald-500 focus:outline-none"
-      />
     </div>
   );
 }

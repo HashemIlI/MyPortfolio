@@ -1,10 +1,10 @@
 import { NextResponse } from 'next/server';
-import { revalidatePath } from 'next/cache';
 import connectDB from '@/lib/mongodb';
 import Experience from '@/models/Experience';
 import { getAuthContext, requireAuth } from '@/lib/apiAuth';
 import { logAuditEvent } from '@/lib/audit-log';
 import { readSanitizedJsonObject, sanitizeStringArray } from '@/lib/security';
+import { revalidatePublicSite } from '@/lib/revalidate';
 
 export async function GET(request: Request) {
   try {
@@ -40,8 +40,7 @@ export async function POST(request: Request) {
     if ('tools' in body) body.tools = sanitizeStringArray(body.tools);
     if ('metaKeywords' in body) body.metaKeywords = sanitizeStringArray(body.metaKeywords);
     const exp = await Experience.create(body);
-    revalidatePath('/');
-    revalidatePath('/', 'layout');
+    revalidatePublicSite();
 
     await logAuditEvent({
       request,

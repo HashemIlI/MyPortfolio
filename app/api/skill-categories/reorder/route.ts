@@ -1,10 +1,10 @@
 import { NextResponse } from 'next/server';
-import { revalidatePath } from 'next/cache';
 import connectDB from '@/lib/mongodb';
 import SkillCategory from '@/models/SkillCategory';
 import { requireAuth } from '@/lib/apiAuth';
 import { getApiErrorDetails } from '@/lib/api-error';
 import { readSanitizedJsonObject, sanitizeStringArray } from '@/lib/security';
+import { saveOrderByIds, revalidatePublicSite } from '@/lib/revalidate';
 
 export async function PUT(request: Request) {
   const authError = await requireAuth(request);
@@ -18,13 +18,8 @@ export async function PUT(request: Request) {
       return NextResponse.json({ success: false, message: 'No skill category ids provided.' }, { status: 400 });
     }
 
-    await Promise.all(
-      ids.map((id, index) =>
-        SkillCategory.findByIdAndUpdate(id, { sortOrder: index }, { runValidators: true })
-      )
-    );
-    revalidatePath('/');
-    revalidatePath('/', 'layout');
+    await saveOrderByIds(SkillCategory, ids, 'sortOrder');
+    revalidatePublicSite();
 
     const categories = await SkillCategory.find().sort({ sortOrder: 1, createdAt: 1 }).lean();
     return NextResponse.json({ success: true, categories: JSON.parse(JSON.stringify(categories)) });

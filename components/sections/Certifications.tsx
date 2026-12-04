@@ -8,6 +8,7 @@ import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import ExpandableText from '@/components/ui/ExpandableText';
 import type { CertificationData } from '@/types/content';
+import { formatCertDate } from '@/lib/format';
 
 interface CertificationsProps {
   certifications: CertificationData[];
@@ -56,17 +57,6 @@ export default function Certifications({ certifications }: CertificationsProps) 
     </SectionWrapper>
   );
 }
-
-const CERT_DISPLAY_MONTHS = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
-
-function formatCertDate(dateStr: string): string {
-  if (!dateStr) return '';
-  const m = dateStr.match(/^(\d{4})-(\d{2})$/);
-  if (!m) return dateStr;
-  const month = CERT_DISPLAY_MONTHS[parseInt(m[2], 10) - 1];
-  return month ? `${month} ${m[1]}` : dateStr;
-}
-
 
 function CertCard({
   cert, index, language, t, featured = false,

@@ -6,6 +6,7 @@ import { getAuthContext, requireAuth } from '@/lib/apiAuth';
 import { logAuditEvent } from '@/lib/audit-log';
 import { readSanitizedJsonObject, sanitizeStringArray } from '@/lib/security';
 import { isValidAnalyticsId } from '@/lib/analytics';
+import { revalidatePublicSite } from '@/lib/revalidate';
 
 export async function GET(request: Request) {
   const authError = await requireAuth(request);
@@ -51,8 +52,7 @@ export async function PUT(request: Request) {
       new: true,
       runValidators: true,
     }).lean();
-    revalidatePath('/');
-    revalidatePath('/', 'layout');
+    revalidatePublicSite();
     revalidatePath('/admin/settings');
 
     await logAuditEvent({

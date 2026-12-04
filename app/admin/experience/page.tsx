@@ -3,6 +3,7 @@ import { useEffect, useState } from 'react';
 import { Plus, Pencil, Trash2 } from 'lucide-react';
 import { toast } from '@/hooks/use-toast';
 import type { ExperienceData } from '@/types/content';
+import { CheckF } from '@/components/admin/form-fields';
 
 type FormData = {
   titleEn: string; titleAr: string;
@@ -205,13 +206,5 @@ function T({ label, val, set, rows = 3, dir }: { label: string; val: string; set
       <textarea rows={rows} value={val} onChange={(e) => set(e.target.value)} dir={dir}
         className="w-full px-3 py-2 rounded-lg bg-gray-900 border border-gray-700 text-gray-200 text-sm focus:outline-none focus:border-emerald-500 resize-none" />
     </div>
-  );
-}
-function CheckF({ label, checked, set }: { label: string; checked: boolean; set: (v: boolean) => void; }) {
-  return (
-    <label className="flex items-center gap-2 cursor-pointer">
-      <input type="checkbox" checked={checked} onChange={(e) => set(e.target.checked)} className="h-4 w-4 rounded accent-emerald-500" />
-      <span className="text-sm text-gray-300">{label}</span>
-    </label>
   );
 }

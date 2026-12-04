@@ -1,5 +1,4 @@
 import { NextResponse } from 'next/server';
-import { revalidatePath } from 'next/cache';
 import connectDB from '@/lib/mongodb';
 import Project from '@/models/Project';
 import { getAuthContext, requireAuth } from '@/lib/apiAuth';
@@ -7,6 +6,7 @@ import { logAuditEvent } from '@/lib/audit-log';
 import { slugify } from '@/lib/utils';
 import { getApiErrorDetails } from '@/lib/api-error';
 import { readSanitizedJsonObject, sanitizeStringArray } from '@/lib/security';
+import { revalidatePublicSite } from '@/lib/revalidate';
 
 export async function GET(request: Request) {
   try {
@@ -80,8 +80,7 @@ export async function POST(request: Request) {
     }
 
     const project = await Project.create(body);
-    revalidatePath('/');
-    revalidatePath('/', 'layout');
+    revalidatePublicSite();
     await logAuditEvent({
       request,
       action: 'create',

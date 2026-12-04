@@ -5,6 +5,7 @@ import CategoryGroup from '@/models/CategoryGroup';
 import { requireAuth } from '@/lib/apiAuth';
 import { getApiErrorDetails } from '@/lib/api-error';
 import { readSanitizedJsonObject, sanitizeStringArray } from '@/lib/security';
+import { saveOrderByIds } from '@/lib/revalidate';
 
 export async function PUT(request: Request) {
   const authError = await requireAuth(request);
@@ -18,11 +19,7 @@ export async function PUT(request: Request) {
       return NextResponse.json({ success: false, message: 'No category group ids provided.' }, { status: 400 });
     }
 
-    await Promise.all(
-      ids.map((id, index) =>
-        CategoryGroup.findByIdAndUpdate(id, { sortOrder: index }, { runValidators: true })
-      )
-    );
+    await saveOrderByIds(CategoryGroup, ids, 'sortOrder');
     revalidatePath('/');
 
     const groups = await CategoryGroup.find().sort({ sortOrder: 1, createdAt: 1 }).lean();

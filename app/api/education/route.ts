@@ -1,10 +1,10 @@
 import { NextResponse } from 'next/server';
-import { revalidatePath } from 'next/cache';
 import connectDB from '@/lib/mongodb';
 import Education from '@/models/Education';
 import { getAuthContext, requireAuth } from '@/lib/apiAuth';
 import { logAuditEvent } from '@/lib/audit-log';
 import { readSanitizedJsonObject } from '@/lib/security';
+import { revalidatePublicSite } from '@/lib/revalidate';
 
 export async function GET(request: Request) {
   try {
@@ -35,8 +35,7 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: 'Invalid request body' }, { status: 400 });
     }
     const education = await Education.create(body);
-    revalidatePath('/');
-    revalidatePath('/', 'layout');
+    revalidatePublicSite();
 
     await logAuditEvent({
       request,

@@ -1,5 +1,4 @@
 import { NextResponse } from 'next/server';
-import { revalidatePath } from 'next/cache';
 import connectDB from '@/lib/mongodb';
 import Project from '@/models/Project';
 import { getAuthContext, requireAuth } from '@/lib/apiAuth';
@@ -7,6 +6,7 @@ import { logAuditEvent } from '@/lib/audit-log';
 import { slugify } from '@/lib/utils';
 import { getApiErrorDetails } from '@/lib/api-error';
 import { readSanitizedJsonObject, sanitizeStringArray } from '@/lib/security';
+import { revalidatePublicSite } from '@/lib/revalidate';
 
 export async function GET(
   request: Request,
@@ -82,8 +82,7 @@ export async function PUT(
     }).lean();
     if (!project) return NextResponse.json({ error: 'Not found' }, { status: 404 });
 
-    revalidatePath('/');
-    revalidatePath('/', 'layout');
+    revalidatePublicSite();
     await logAuditEvent({
       request,
       action: 'update',
@@ -116,8 +115,7 @@ export async function DELETE(
     const authContext = await getAuthContext(request);
     await connectDB();
     await Project.findByIdAndDelete(id);
-    revalidatePath('/');
-    revalidatePath('/', 'layout');
+    revalidatePublicSite();
 
     await logAuditEvent({
       request,
