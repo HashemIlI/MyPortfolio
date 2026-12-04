@@ -9,11 +9,83 @@ interface AboutProps {
   profile: ProfileData | null;
 }
 
-function splitSentences(text: string) {
-  return text
-    .split(/(?<=[.!?؟])\s+/)
-    .map((sentence) => sentence.trim())
-    .filter(Boolean);
+type TextBlock =
+  | { type: 'paragraph'; text: string }
+  | { type: 'list'; items: string[] };
+
+const BULLET = /^(?:•\s*|-\s+)/;
+
+/**
+ * Turns plain CMS text into paragraphs and bullet lists:
+ * - blank lines separate paragraphs
+ * - single line breaks inside a paragraph are joined with a space
+ * - lines starting with "•" or "- " are list items; consecutive bullet lines
+ *   form one list even with blank lines between them
+ * - a plain line directly under a bullet line (no blank line) continues that item
+ */
+function parseTextBlocks(text: string): TextBlock[] {
+  const blocks: TextBlock[] = [];
+  let paragraph: string[] = [];
+  let list: string[] | null = null;
+  let lastLineWasBullet = false;
+
+  const flushParagraph = () => {
+    if (paragraph.length) {
+      blocks.push({ type: 'paragraph', text: paragraph.join(' ') });
+      paragraph = [];
+    }
+  };
+  const flushList = () => {
+    if (list?.length) blocks.push({ type: 'list', items: list });
+    list = null;
+  };
+
+  for (const rawLine of text.replace(/\r\n?/g, '\n').split('\n')) {
+    const line = rawLine.trim().replace(/\s+/g, ' ');
+
+    if (!line) {
+      flushParagraph();
+      lastLineWasBullet = false;
+      continue;
+    }
+
+    if (BULLET.test(line)) {
+      flushParagraph();
+      const item = line.replace(BULLET, '').trim();
+      list ??= [];
+      if (item) list.push(item);
+      lastLineWasBullet = Boolean(item);
+      continue;
+    }
+
+    if (lastLineWasBullet && list?.length) {
+      list[list.length - 1] += ` ${line}`;
+      continue;
+    }
+
+    flushList();
+    paragraph.push(line);
+  }
+
+  flushParagraph();
+  flushList();
+  return blocks;
+}
+
+function renderTextBlocks(blocks: TextBlock[], className: string, keyPrefix: string) {
+  return blocks.map((block, index) =>
+    block.type === 'paragraph' ? (
+      <p key={`${keyPrefix}-${index}`} className={className}>
+        {block.text}
+      </p>
+    ) : (
+      <ul key={`${keyPrefix}-${index}`} className={`${className} list-disc space-y-1 ps-5`}>
+        {block.items.map((item, itemIndex) => (
+          <li key={itemIndex}>{item}</li>
+        ))}
+      </ul>
+    )
+  );
 }
 
 export default function About({ profile }: AboutProps) {
@@ -26,11 +98,8 @@ export default function About({ profile }: AboutProps) {
     ? (language === 'ar' ? profile.summaryAr || profile.summaryEn : profile.summaryEn)
     : '';
 
-  const summarySentences = splitSentences(summary);
-  const aboutSentences = splitSentences(about);
-
-  const intro = summarySentences.slice(0, 2).join(' ') || aboutSentences.slice(0, 2).join(' ');
-  const support = aboutSentences.slice(0, 1).join(' ') || summarySentences.slice(0, 1).join(' ');
+  const summaryBlocks = parseTextBlocks(summary);
+  const aboutBlocks = parseTextBlocks(about);
 
   const FALLBACK_EN = [
     'Turn raw data into actionable insights and decisions.',
@@ -65,18 +134,8 @@ export default function About({ profile }: AboutProps) {
             </p>
 
             <div className="max-w-[62ch] space-y-3">
-              <p className="text-[15px] leading-7 text-foreground/92">
-                {intro}
-              </p>
-              <p className="text-[13px] leading-6 text-muted-foreground">
-                {support}
-              </p>
-              <p className="text-[13px] leading-6 text-muted-foreground">
-                {t(
-                  'I build analytical and machine learning work that is technically solid, tied to business context, and useful in real decision-making.',
-                  'أبني أعمالاً تحليلية وحلول تعلم آلة تكون قوية تقنياً، ومرتبطة بسياق الأعمال، ومفيدة في اتخاذ القرار الفعلي.'
-                )}
-              </p>
+              {renderTextBlocks(summaryBlocks, 'text-[15px] leading-7 text-foreground/92', 'summary')}
+              {renderTextBlocks(aboutBlocks, 'text-[13px] leading-6 text-muted-foreground', 'about')}
             </div>
           </motion.div>
 
