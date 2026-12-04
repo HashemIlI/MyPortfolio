@@ -413,8 +413,8 @@ function ProjectCard({
                       : project.technicalApproachEn
                   }
                 />
-                <CaseStudyRow label={t('Models', 'النماذج')} content={project.modelUsed} />
-                <CaseStudyRow label={t('Metrics', 'المقاييس')} content={project.evaluationMetrics} />
+                <CaseStudyRow label={t('Models', 'النماذج')} content={project.modelUsed} isolateText />
+                <CaseStudyRow label={t('Metrics', 'المقاييس')} content={project.evaluationMetrics} isolateText />
                 <CaseStudyRow
                   label={t('Results', 'النتائج')}
                   content={language === 'ar' ? project.resultsAr || project.resultsEn : project.resultsEn}
@@ -541,10 +541,17 @@ function CaseStudyRow({
   label,
   content,
   highlight = false,
+  isolateText = false,
 }: {
   label: string;
   content?: string;
   highlight?: boolean;
+  /**
+   * For single-language (English) fields shown in both languages: isolate the text so
+   * its own direction is used (e.g. a trailing "." doesn't jump to the left in Arabic).
+   * Alignment is unchanged because <bdi> is inline.
+   */
+  isolateText?: boolean;
 }) {
   if (!content) return null;
 
@@ -561,7 +568,9 @@ function CaseStudyRow({
       >
         {label}
       </p>
-      <p className="mt-1 text-sm leading-6 text-foreground/90">{content}</p>
+      <p className="mt-1 text-sm leading-6 text-foreground/90">
+        {isolateText ? <bdi dir="auto">{content}</bdi> : content}
+      </p>
     </div>
   );
 }

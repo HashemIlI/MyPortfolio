@@ -84,6 +84,7 @@ export default function Contact({ profile }: ContactProps) {
                     label={t('Email', 'البريد الإلكتروني')}
                     value={profile.email}
                     href={`mailto:${profile.email}`}
+                    ltr
                   />
                 )}
                 {profile?.phone && (
@@ -92,6 +93,7 @@ export default function Contact({ profile }: ContactProps) {
                     label={t('Phone', 'الهاتف')}
                     value={profile.phone}
                     href={`tel:${profile.phone}`}
+                    ltr
                   />
                 )}
                 {profile?.locationEn && (
@@ -232,11 +234,14 @@ function ContactItem({
   label,
   value,
   href,
+  ltr = false,
 }: {
   icon: ReactNode;
   label: string;
   value: string;
   href?: string;
+  /** Phone numbers / emails: keep their character order LTR inside RTL text. */
+  ltr?: boolean;
 }) {
   const content = (
     <div className="flex items-center gap-3 rounded-2xl border border-border/70 bg-background/30 px-4 py-3 transition-colors hover:border-primary/30 hover:bg-background/50">
@@ -245,7 +250,7 @@ function ContactItem({
       </div>
       <div>
         <p className="text-xs text-muted-foreground">{label}</p>
-        <p className="text-sm font-medium text-foreground">{value}</p>
+        <p className="text-sm font-medium text-foreground">{ltr ? <bdi dir="ltr">{value}</bdi> : value}</p>
       </div>
     </div>
   );
