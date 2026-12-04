@@ -37,7 +37,7 @@ export default function Navbar({ sections }: { sections?: NavSection[] }) {
   const [mobileOpen, setMobileOpen] = useState(false);
   const [mounted, setMounted] = useState(false);
   const { theme, setTheme } = useTheme();
-  const { language, toggleLanguage, isRTL } = useLanguage();
+  const { language, toggleLanguage } = useLanguage();
   const router = useRouter();
 
   const links =

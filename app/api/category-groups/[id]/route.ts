@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server';
 import { revalidatePath } from 'next/cache';
 import connectDB from '@/lib/mongodb';
 import CategoryGroup from '@/models/CategoryGroup';
+import Project from '@/models/Project';
 import { getAuthContext, requireAuth } from '@/lib/apiAuth';
 import { logAuditEvent } from '@/lib/audit-log';
 import { getApiErrorDetails } from '@/lib/api-error';
@@ -29,6 +30,9 @@ export async function PUT(
       return NextResponse.json({ success: false, message: 'Group name is required.' }, { status: 400 });
     }
 
+    const existing = await CategoryGroup.findById(id).select('slug').lean();
+    if (!existing) return NextResponse.json({ error: 'Not found' }, { status: 404 });
+
     const group = await CategoryGroup.findByIdAndUpdate(
       id,
       {
@@ -42,6 +46,11 @@ export async function PUT(
     ).lean();
 
     if (!group) return NextResponse.json({ error: 'Not found' }, { status: 404 });
+
+    // Projects reference their group by slug: keep them attached when the slug changes.
+    if (existing.slug && existing.slug !== group.slug) {
+      await Project.updateMany({ category: existing.slug }, { $set: { category: group.slug } });
+    }
     revalidatePath('/');
 
     await logAuditEvent({

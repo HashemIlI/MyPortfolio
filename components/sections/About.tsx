@@ -89,7 +89,7 @@ function renderTextBlocks(blocks: TextBlock[], className: string, keyPrefix: str
 }
 
 export default function About({ profile }: AboutProps) {
-  const { language, t, isRTL } = useLanguage();
+  const { language, t } = useLanguage();
 
   const about = profile
     ? (language === 'ar' ? profile.aboutAr || profile.aboutEn : profile.aboutEn)

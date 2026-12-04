@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server';
 import { revalidatePath } from 'next/cache';
 import connectDB from '@/lib/mongodb';
 import SkillCategory from '@/models/SkillCategory';
+import Skill from '@/models/Skill';
 import { getAuthContext, requireAuth } from '@/lib/apiAuth';
 import { logAuditEvent } from '@/lib/audit-log';
 import { getApiErrorDetails } from '@/lib/api-error';
@@ -29,6 +30,9 @@ export async function PUT(
       return NextResponse.json({ success: false, message: 'Category name is required.' }, { status: 400 });
     }
 
+    const existing = await SkillCategory.findById(id).select('slug').lean();
+    if (!existing) return NextResponse.json({ error: 'Not found' }, { status: 404 });
+
     const category = await SkillCategory.findByIdAndUpdate(
       id,
       {
@@ -45,6 +49,11 @@ export async function PUT(
     ).lean();
 
     if (!category) return NextResponse.json({ error: 'Not found' }, { status: 404 });
+
+    // Skills reference their category by slug: keep them attached when the slug changes.
+    if (existing.slug && existing.slug !== category.slug) {
+      await Skill.updateMany({ category: existing.slug }, { $set: { category: category.slug } });
+    }
     revalidatePath('/');
 
     await logAuditEvent({
@@ -75,6 +84,19 @@ export async function DELETE(
     const { id } = await params;
     const authContext = await getAuthContext(request);
     await connectDB();
+    const category = await SkillCategory.findById(id).select('slug').lean();
+    if (category) {
+      const skillCount = await Skill.countDocuments({ category: category.slug });
+      if (skillCount > 0) {
+        return NextResponse.json(
+          {
+            success: false,
+            message: `This category still has ${skillCount} skill${skillCount === 1 ? '' : 's'}. Move or delete them first.`,
+          },
+          { status: 409 }
+        );
+      }
+    }
     await SkillCategory.findByIdAndDelete(id);
     revalidatePath('/');
 

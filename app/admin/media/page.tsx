@@ -2,6 +2,7 @@
 import { useEffect, useState, useRef, useCallback } from 'react';
 import { Upload, Trash2, Copy, Check, Image as ImageIcon, FileText, Loader2, FolderOpen, RefreshCw } from 'lucide-react';
 import { toast } from '@/hooks/use-toast';
+import { MAX_UPLOAD_BYTES, MAX_UPLOAD_MB, UPLOAD_TOO_LARGE_MESSAGE } from '@/lib/upload-limits';
 
 type FileEntry = {
   name: string;
@@ -58,6 +59,11 @@ export default function MediaAdminPage() {
     let uploaded = 0;
     let failed = 0;
     for (const file of Array.from(selectedFiles)) {
+      if (file.size > MAX_UPLOAD_BYTES) {
+        failed++;
+        setServerMessage(`${file.name}: ${UPLOAD_TOO_LARGE_MESSAGE}`);
+        continue;
+      }
       const fd = new FormData();
       fd.append('file', file);
       fd.append('subdir', subdir);
@@ -69,7 +75,8 @@ export default function MediaAdminPage() {
         } else {
           failed++;
           const data = await res.json().catch(() => null);
-          if (typeof data?.message === 'string') setServerMessage(data.message);
+          const message = data?.error ?? data?.message;
+          if (typeof message === 'string') setServerMessage(message);
         }
       } catch {
         failed++;
@@ -201,7 +208,7 @@ export default function MediaAdminPage() {
         <p className="text-sm text-muted-foreground">
           Drop files here or <span className="text-emerald-400">click to upload</span>
         </p>
-        <p className="text-xs text-muted-foreground/60 mt-1">JPG, PNG, WebP, GIF, PDF · Max 10MB each</p>
+        <p className="text-xs text-muted-foreground/60 mt-1">JPG, PNG, WebP, GIF, PDF · Max {MAX_UPLOAD_MB}MB each</p>
       </div>
 
       {serverMessage && (

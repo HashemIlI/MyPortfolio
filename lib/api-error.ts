@@ -29,13 +29,13 @@ export function getApiErrorDetails(error: unknown, fallbackMessage: string): Api
 
   if (err.code === 11000) {
     return {
-      message: 'A project with this slug already exists. Choose a different slug.',
+      message: 'An item with this slug already exists. Choose a different slug.',
       status: 409,
     };
   }
 
   if (err.name === 'CastError') {
-    return { message: 'Invalid project identifier.', status: 400 };
+    return { message: 'Invalid identifier.', status: 400 };
   }
 
   if (err.name === 'MongooseServerSelectionError' || /ECONNREFUSED/i.test(err.message)) {

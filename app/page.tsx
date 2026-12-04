@@ -58,7 +58,15 @@ async function getData() {
       certifications: JSON.parse(JSON.stringify(certifications)),
       education: JSON.parse(JSON.stringify(education)),
     };
-  } catch {
+  } catch (error) {
+    // In production, fail the render instead of returning empty data: during ISR
+    // regeneration Next then keeps serving the last good page (and retries later)
+    // rather than caching an empty portfolio for up to `revalidate` seconds.
+    // Consequence: `next build` fails if the database is unreachable at build time.
+    if (process.env.NODE_ENV === 'production') {
+      throw error;
+    }
+    console.error('[home] Failed to load portfolio data', error);
     return {
       profile: null, settings: null, projects: [], categoryGroups: [], experience: [],
       skillCategories: [], skills: [], certifications: [], education: [],

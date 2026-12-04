@@ -1,6 +1,7 @@
 'use client';
 import { useRef, useState } from 'react';
 import { AlertCircle, Check, Loader2, Upload } from 'lucide-react';
+import { MAX_UPLOAD_BYTES, UPLOAD_TOO_LARGE_MESSAGE } from '@/lib/upload-limits';
 
 interface Props {
   label: string;
@@ -25,6 +26,11 @@ export default function FileUploadField({
   const [uploadError, setUploadError] = useState<string | null>(null);
 
   async function handleUpload(file: File) {
+    if (file.size > MAX_UPLOAD_BYTES) {
+      setUploaded(false);
+      setUploadError(UPLOAD_TOO_LARGE_MESSAGE);
+      return;
+    }
     setUploading(true);
     setUploaded(false);
     setUploadError(null);

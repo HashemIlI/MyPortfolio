@@ -7,6 +7,7 @@ import { Download, Github, Mail, MessageCircle } from 'lucide-react';
 import { useLanguage } from '@/contexts/LanguageContext';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
+import { canOptimizeImage } from '@/lib/utils';
 import type { ProfileData } from '@/types/content';
 
 interface HeroProps {
@@ -88,6 +89,7 @@ export default function Hero({ profile }: HeroProps) {
                     width={176}
                     height={176}
                     quality={100}
+                    unoptimized={!canOptimizeImage(profileImage)}
                     priority
                     sizes="(max-width: 640px) 160px, 176px"
                     className="h-full w-full object-cover"
