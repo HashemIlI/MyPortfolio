@@ -1,6 +1,6 @@
 import connectDB from '@/lib/mongodb';
 import { getProfile } from '@/lib/content/profile';
-import SiteSettingsModel from '@/models/SiteSettings';
+import { getSiteSettings } from '@/lib/content/site-settings';
 import ProjectModel from '@/models/Project';
 import CategoryGroupModel from '@/models/CategoryGroup';
 import ExperienceModel from '@/models/Experience';
@@ -23,6 +23,13 @@ import ScrollToTop from '@/components/ScrollToTop';
 
 export const revalidate = 3600;
 
+// Fields stored for the CMS / SEO that no homepage section renders. Excluding them keeps
+// the prerendered HTML and its embedded page data smaller. (Exclusion, not an allow-list,
+// so newly added fields still reach the page.)
+const PROJECT_FIELDS_NOT_ON_HOMEPAGE =
+  '-executiveSummaryEn -executiveSummaryAr -screenshots -metaTitle -metaDescription -metaKeywords -ogImage -__v';
+const EXPERIENCE_FIELDS_NOT_ON_HOMEPAGE = '-metaTitle -metaDescription -metaKeywords -ogImage -__v';
+
 
 type SectionConfig = {
   key: string;
@@ -37,10 +44,16 @@ async function getData() {
     await connectDB();
     const [profile, settings, projects, categoryGroups, experience, skillCategories, skills, certifications, education] = await Promise.all([
       getProfile(),
-      SiteSettingsModel.findOne().lean(),
-      ProjectModel.find({ visible: true }).sort({ displayOrder: 1, createdAt: -1 }).lean(),
+      getSiteSettings(),
+      ProjectModel.find({ visible: true })
+        .select(PROJECT_FIELDS_NOT_ON_HOMEPAGE)
+        .sort({ displayOrder: 1, createdAt: -1 })
+        .lean(),
       CategoryGroupModel.find({ visible: true }).sort({ sortOrder: 1, createdAt: 1 }).lean(),
-      ExperienceModel.find({ visible: true }).sort({ order: 1 }).lean(),
+      ExperienceModel.find({ visible: true })
+        .select(EXPERIENCE_FIELDS_NOT_ON_HOMEPAGE)
+        .sort({ order: 1 })
+        .lean(),
       SkillCategoryModel.find({ visible: true }).sort({ sortOrder: 1, createdAt: 1 }).lean(),
       SkillModel.find({ visible: true }).sort({ order: 1 }).lean(),
       CertificationModel.find({ visible: true }).sort({ order: 1, createdAt: -1 }).lean(),
@@ -49,7 +62,7 @@ async function getData() {
 
     return {
       profile,
-      settings: JSON.parse(JSON.stringify(settings)),
+      settings,
       projects: JSON.parse(JSON.stringify(projects)),
       categoryGroups: JSON.parse(JSON.stringify(categoryGroups)),
       experience: JSON.parse(JSON.stringify(experience)),

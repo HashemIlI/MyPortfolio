@@ -3,6 +3,7 @@ import { useEffect, useState } from 'react';
 import { Save, Loader2 } from 'lucide-react';
 import { toast } from '@/hooks/use-toast';
 import FileUploadField from '@/components/admin/FileUploadField';
+import AdminImg from '@/components/admin/AdminImg';
 
 type ProfileData = Record<string, string | boolean>;
 
@@ -288,7 +289,7 @@ function PhotoFocalPoint({ imageUrl, position, onChange }: {
       <p className="mb-3 text-xs font-medium text-gray-400">Photo Focal Point</p>
       <div className="flex items-start gap-5">
         <div className="h-24 w-24 shrink-0 overflow-hidden rounded-full ring-2 ring-emerald-500/50 ring-offset-2 ring-offset-gray-900">
-          <img
+          <AdminImg
             src={imageUrl}
             alt="preview"
             className="h-full w-full object-cover"

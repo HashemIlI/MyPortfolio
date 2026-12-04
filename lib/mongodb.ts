@@ -29,6 +29,9 @@ async function connectDB(): Promise<typeof mongoose> {
     cached.promise = mongoose.connect(getMongoUri(), {
       bufferCommands: false,
       serverSelectionTimeoutMS: 10000,
+      // Each serverless instance keeps its own pool; a small pool avoids exhausting
+      // the connection limit of shared Atlas tiers when many instances run at once.
+      maxPoolSize: 10,
     }).catch((error: unknown) => {
       cached.promise = null;
 

@@ -2,6 +2,7 @@
 import { useRef, useState } from 'react';
 import { AlertCircle, Check, Loader2, Upload } from 'lucide-react';
 import { MAX_UPLOAD_BYTES, UPLOAD_TOO_LARGE_MESSAGE } from '@/lib/upload-limits';
+import AdminImg from '@/components/admin/AdminImg';
 
 interface Props {
   label: string;
@@ -106,7 +107,7 @@ export default function FileUploadField({
               View PDF →
             </a>
           ) : (
-            <img src={value} alt="preview" className="mt-1 h-12 w-12 rounded-lg border border-white/10 object-cover" />
+            <AdminImg src={value} alt="preview" className="mt-1 h-12 w-12 rounded-lg border border-white/10 object-cover" />
           )}
         </div>
       )}

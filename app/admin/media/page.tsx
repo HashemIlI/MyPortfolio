@@ -3,6 +3,7 @@ import { useEffect, useState, useRef, useCallback } from 'react';
 import { Upload, Trash2, Copy, Check, Image as ImageIcon, FileText, Loader2, FolderOpen, RefreshCw } from 'lucide-react';
 import { toast } from '@/hooks/use-toast';
 import { MAX_UPLOAD_BYTES, MAX_UPLOAD_MB, UPLOAD_TOO_LARGE_MESSAGE } from '@/lib/upload-limits';
+import AdminImg from '@/components/admin/AdminImg';
 
 type FileEntry = {
   name: string;
@@ -236,7 +237,7 @@ export default function MediaAdminPage() {
               {/* Preview */}
               <div className="aspect-square bg-black/30 flex items-center justify-center relative overflow-hidden">
                 {file.type === 'image' ? (
-                  <img src={file.url} alt={file.name} className="w-full h-full object-cover" />
+                  <AdminImg src={file.url} alt={file.name} className="w-full h-full object-cover" />
                 ) : file.type === 'pdf' ? (
                   <FileText className="h-10 w-10 text-red-400" />
                 ) : (

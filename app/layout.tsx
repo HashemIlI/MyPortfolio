@@ -1,10 +1,8 @@
-import { cache } from 'react';
 import type { Metadata } from 'next';
 import { Inter, Cairo } from 'next/font/google';
 import Script from 'next/script';
 import Providers from '@/components/providers/Providers';
-import connectDB from '@/lib/mongodb';
-import SiteSettingsModel from '@/models/SiteSettings';
+import { getSiteSettings } from '@/lib/content/site-settings';
 import { buildMetadata } from '@/lib/seo';
 import { buildThemeStyle, getThemeSettings } from '@/lib/content/theme-settings';
 import { isValidAnalyticsId } from '@/lib/analytics';
@@ -24,15 +22,13 @@ const cairo = Cairo({
 
 export const revalidate = 3600;
 
-const getSettings = cache(async () => {
+async function getSettings() {
   try {
-    await connectDB();
-    const settings = await SiteSettingsModel.findOne().lean();
-    return settings ? JSON.parse(JSON.stringify(settings)) : null;
+    return await getSiteSettings();
   } catch {
     return null;
   }
-});
+}
 
 async function getTheme() {
   try {

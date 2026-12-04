@@ -12,6 +12,7 @@ import { slugify } from '@/lib/utils';
 import { fetchJson } from '@/lib/http';
 import FileUploadField from '@/components/admin/FileUploadField';
 import { F, T, CheckF } from '@/components/admin/form-fields';
+import AdminImg from '@/components/admin/AdminImg';
 
 type FormData = Partial<ProjectData> & { toolsRaw?: string; metaKeywordsRaw?: string };
 
@@ -83,13 +84,11 @@ export default function ProjectsAdminPage() {
     setHomepageItems(reordered);
     setSavingOrder(true);
     try {
-      for (let i = 0; i < reordered.length; i++) {
-        await fetchJson<ProjectData>(`/api/projects/${reordered[i]._id}`, {
-          method: 'PUT',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ homepageCategoryOrder: i }),
-        });
-      }
+      await fetchJson<{ success: boolean }>('/api/projects/reorder', {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ ids: reordered.map((p) => String(p._id)) }),
+      });
       toast({ title: 'Homepage order saved', variant: 'success' });
       load();
     } catch {
@@ -272,7 +271,7 @@ export default function ProjectsAdminPage() {
                     <div className="flex items-center gap-3">
                       <div className="flex h-11 w-14 shrink-0 items-center justify-center overflow-hidden rounded-lg border border-white/10 bg-black/20">
                         {p.thumbnail ? (
-                          <img src={p.thumbnail} alt={p.titleEn} className="h-full w-full object-cover" />
+                          <AdminImg src={p.thumbnail} alt={p.titleEn} className="h-full w-full object-cover" />
                         ) : (
                           <span className="text-xs font-medium text-gray-500">No image</span>
                         )}
@@ -410,7 +409,7 @@ export default function ProjectsAdminPage() {
                     <p className="mb-2 text-xs font-medium text-gray-400">Thumbnail Preview</p>
                     {s('thumbnail') ? (
                       <div className="overflow-hidden rounded-lg border border-white/10 bg-black/20">
-                        <img src={s('thumbnail')} alt="Thumbnail preview" className="aspect-video w-full object-cover" />
+                        <AdminImg src={s('thumbnail')} alt="Thumbnail preview" className="aspect-video w-full object-cover" />
                       </div>
                     ) : (
                       <div className="flex aspect-video items-center justify-center rounded-lg border border-dashed border-white/10 bg-black/10 text-sm text-gray-500">
@@ -483,7 +482,7 @@ function SortableProjectRow({ project, index, groupName }: { project: ProjectDat
       <span className="w-5 shrink-0 text-center text-xs font-medium text-gray-500">{index + 1}</span>
       <div className="flex h-9 w-11 shrink-0 overflow-hidden rounded-md border border-white/10 bg-black/30">
         {project.thumbnail ? (
-          <img src={project.thumbnail} alt={project.titleEn} className="h-full w-full object-cover" />
+          <AdminImg src={project.thumbnail} alt={project.titleEn} className="h-full w-full object-cover" />
         ) : (
           <div className="flex h-full w-full items-center justify-center text-[9px] text-gray-600">No img</div>
         )}
